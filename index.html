@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamMind – Quản lý Lịch Thi & Nhắc Việc Thông Minh</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2234;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --success: #10b981;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --glow: 0 0 20px rgba(0,212,255,0.15);
+    --card-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: -20%;
+    width: 80%;
+    height: 80%;
+    background: radial-gradient(ellipse, rgba(124,58,237,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    right: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(0,212,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,14,26,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--accent3); -webkit-text-fill-color: var(--accent3); }
+
+  nav { display: flex; gap: 4px; }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  nav button:hover, nav button.active {
+    color: var(--accent);
+    background: rgba(0,212,255,0.08);
+  }
+
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn-ai {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .btn-ai:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ===== LAYOUT ===== */
+  .app { display: flex; min-height: calc(100vh - 64px); position: relative; z-index: 1; }
+
+  /* ===== SIDEBAR ===== */
+  aside {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .sidebar-section-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    padding: 8px 10px 4px;
+  }
+
+  .sidebar-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    width: 100%;
+  }
+  .sidebar-btn:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-btn.active { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.15); }
+  .sidebar-btn .icon { font-size: 1.1rem; width: 22px; text-align: center; }
+  .badge {
+    margin-left: auto;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    min-width: 20px;
+    text-align: center;
+  }
+  .badge.danger { background: var(--danger); color: #fff; }
+  .badge.warn { background: var(--accent3); color: var(--bg); }
+
+  /* Mini Calendar */
+  .mini-cal {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 8px 0;
+  }
+  .mini-cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .mini-cal-header span { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+  .mini-cal-header button {
+    background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.9rem;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .mini-cal-header button:hover { color: var(--accent); }
+  .mini-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .mini-cal-day-name { font-size: 0.65rem; color: var(--text-muted); padding: 3px 0; font-weight: 600; }
+  .mini-cal-day {
+    font-size: 0.75rem;
+    padding: 5px 3px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text-dim);
+    transition: all 0.15s;
+    position: relative;
+  }
+  .mini-cal-day:hover { background: var(--border); color: var(--text); }
+  .mini-cal-day.today { background: rgba(0,212,255,0.15); color: var(--accent); font-weight: 700; }
+  .mini-cal-day.has-exam::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    background: var(--accent3);
+    border-radius: 50%;
+  }
+  .mini-cal-day.empty { cursor: default; }
+
+  /* ===== MAIN ===== */
+  main { flex: 1; padding: 28px; overflow-y: auto; }
+
+  /* ===== VIEWS ===== */
+  .view { display: none; animation: fadeIn 0.3s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ===== DASHBOARD ===== */
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .page-subtitle { font-size: 0.88rem; color: var(--text-muted); margin-bottom: 24px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(0,212,255,0.3); transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+  }
+  .stat-card.blue::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .stat-card.purple::before { background: linear-gradient(90deg, var(--accent2), #ec4899); }
+  .stat-card.amber::before { background: linear-gradient(90deg, var(--accent3), #f97316); }
+  .stat-card.green::before { background: linear-gradient(90deg, var(--success), #059669); }
+
+  .stat-label { font-size: 0.78rem; color: var(--text-muted); font-weight: 500; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-size: 2rem; font-weight: 700; font-family: 'Syne', sans-serif; }
+  .stat-card.blue .stat-value { color: var(--accent); }
+  .stat-card.purple .stat-value { color: #a78bfa; }
+  .stat-card.amber .stat-value { color: var(--accent3); }
+  .stat-card.green .stat-value { color: var(--success); }
+  .stat-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+  }
+
+  /* Upcoming exams */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .section-action {
+    font-size: 0.8rem;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+
+  .exam-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .exam-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .exam-card:hover { border-color: rgba(0,212,255,0.25); background: var(--surface2); }
+  .exam-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    border-radius: 3px 0 0 3px;
+  }
+  .exam-card.urgent::before { background: var(--danger); }
+  .exam-card.soon::before { background: var(--accent3); }
+  .exam-card.normal::before { background: var(--accent); }
+  .exam-card.done::before { background: var(--success); }
+  .exam-card.done { opacity: 0.5; }
+
+  .exam-date-box {
+    min-width: 50px;
+    text-align: center;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 8px 6px;
+    border: 1px solid var(--border);
+  }
+  .exam-date-day { font-size: 1.4rem; font-weight: 800; font-family: 'Syne', sans-serif; line-height: 1; }
+  .exam-card.urgent .exam-date-day { color: var(--danger); }
+  .exam-card.soon .exam-date-day { color: var(--accent3); }
+  .exam-card.normal .exam-date-day { color: var(--accent); }
+  .exam-card.done .exam-date-day { color: var(--success); }
+  .exam-date-month { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; }
+
+  .exam-info { flex: 1; }
+  .exam-subject { font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+  .exam-meta { font-size: 0.78rem; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; }
+  .exam-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .countdown-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .urgent .countdown-badge { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.2); }
+  .soon .countdown-badge { background: rgba(245,158,11,0.15); color: var(--accent3); border: 1px solid rgba(245,158,11,0.2); }
+  .normal .countdown-badge { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.15); }
+  .done .countdown-badge { background: rgba(16,185,129,0.1); color: var(--success); border: 1px solid rgba(16,185,129,0.2); }
+
+  .exam-card .actions { display: flex; gap: 6px; }
+  .exam-card .actions button {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .exam-card .actions button:hover { border-color: var(--accent); color: var(--accent); }
+  .exam-card .actions button.btn-done:hover { border-color: var(--success); color: var(--success); }
+  .exam-card .actions button.btn-del:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Right panel */
+  .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  .reminder-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+
+  .reminder-list { display: flex; flex-direction: column; gap: 8px; }
+  .reminder-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    transition: all 0.2s;
+  }
+  .reminder-item:hover { border-color: rgba(0,212,255,0.2); }
+  .reminder-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .reminder-dot.red { background: var(--danger); box-shadow: 0 0 6px rgba(239,68,68,0.5); }
+  .reminder-dot.amber { background: var(--accent3); box-shadow: 0 0 6px rgba(245,158,11,0.5); }
+  .reminder-dot.blue { background: var(--accent); box-shadow: 0 0 6px rgba(0,212,255,0.5); }
+  .reminder-dot.green { background: var(--success); }
+  .reminder-text { flex: 1; color: var(--text-dim); line-height: 1.4; }
+  .reminder-text strong { color: var(--text); display: block; margin-bottom: 1px; }
+  .reminder-time { font-size: 0.7rem; color: var(--text-muted); }
+
+  /* Progress card */
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .progress-item { margin-bottom: 14px; }
+  .progress-item:last-child { margin-bottom: 0; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .progress-label span:last-child { color: var(--text); font-weight: 600; }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+  .fill-blue { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+  .fill-amber { background: linear-gradient(90deg, #f97316, var(--accent3)); }
+  .fill-green { background: linear-gradient(90deg, #059669, var(--success)); }
+  .fill-pink { background: linear-gradient(90deg, #ec4899, #a78bfa); }
+
+  /* ===== ADD EXAM FORM ===== */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 680px;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input, .form-select, .form-textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+  }
+  .form-select { cursor: pointer; }
+  .form-select option { background: var(--surface2); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-actions { display: flex; gap: 12px; margin-top: 20px; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 11px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 11px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ===== CHATBOT ===== */
+  .chatbot-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    max-width: 780px;
+    gap: 20px;
+  }
+
+  .chat-window {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    height: 520px;
+  }
+  .chat-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ai-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+  }
+  .ai-name { font-weight: 700; font-size: 0.95rem; }
+  .ai-status { font-size: 0.75rem; color: var(--success); }
+  .online-dot {
+    width: 8px; height: 8px;
+    background: var(--success);
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.5; }
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    animation: msgIn 0.3s ease;
+  }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .msg.ai .msg-avatar { background: linear-gradient(135deg, var(--accent2), var(--accent)); }
+  .msg.user .msg-avatar { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+  .msg-bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  .msg.ai .msg-bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-top-left-radius: 3px;
+  }
+  .msg.user .msg-bubble {
+    background: linear-gradient(135deg, var(--accent2), rgba(0,212,255,0.8));
+    color: #fff;
+    border-top-right-radius: 3px;
+  }
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 6px 0;
+  }
+  .typing-dot {
+    width: 6px; height: 6px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: typingBounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+
+  .chat-input-area {
+    padding: 14px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-send {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    color: #fff;
+    border-radius: 10px;
+    padding: 0 18px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .chat-send:hover { opacity: 0.85; }
+
+  .quick-prompts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .quick-prompt-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.78rem;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quick-prompt-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-muted);
+  }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.9rem; line-height: 1.6; }
+
+  /* ===== NOTIFICATIONS ===== */
+  #notification-area {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 320px;
+  }
+  .notif {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    box-shadow: var(--card-shadow);
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+  .notif.success { border-left: 3px solid var(--success); }
+  .notif.error { border-left: 3px solid var(--danger); }
+  .notif.info { border-left: 3px solid var(--accent); }
+  .notif-icon { font-size: 1.2rem; flex-shrink: 0; }
+  .notif-body { flex: 1; }
+  .notif-title { font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .notif-msg { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
+  .notif-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; padding: 0; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 520px;
+    transform: scale(0.95);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .modal-close { background: none; border: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; }
+
+  /* ===== SUBJECT COLORS ===== */
+  .tag {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .tag-math { background: rgba(0,212,255,0.12); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+  .tag-lit { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.25); }
+  .tag-eng { background: rgba(16,185,129,0.12); color: var(--success); border: 1px solid rgba(16,185,129,0.2); }
+  .tag-phy { background: rgba(245,158,11,0.12); color: var(--accent3); border: 1px solid rgba(245,158,11,0.2); }
+  .tag-chem { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+  .tag-bio { background: rgba(34,197,94,0.1); color: #4ade80; border: 1px solid rgba(34,197,94,0.2); }
+  .tag-hist { background: rgba(249,115,22,0.12); color: #fb923c; border: 1px solid rgba(249,115,22,0.2); }
+  .tag-geo { background: rgba(20,184,166,0.12); color: #2dd4bf; border: 1px solid rgba(20,184,166,0.2); }
+  .tag-cs { background: rgba(59,130,246,0.12); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); }
+  .tag-default { background: rgba(100,116,139,0.15); color: var(--text-muted); border: 1px solid rgba(100,116,139,0.2); }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 1100px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .dashboard-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 768px) {
+    aside { display: none; }
+    aside.open {
+      display: flex;
+      position: fixed;
+      top: 64px;
+      left: 0;
+      bottom: 0;
+      z-index: 200;
+      width: 260px;
+      box-shadow: 4px 0 30px rgba(0,0,0,0.5);
+    }
+    main { padding: 16px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    nav { display: none; }
+    .mobile-menu-btn { display: block; }
+    .form-grid { grid-template-columns: 1fr; }
+    .page-title { font-size: 1.3rem; }
+    #notification-area { width: calc(100% - 32px); right: 16px; }
+    .exam-card .actions { display: none; }
+    .exam-card:hover .actions { display: flex; }
+    .chat-window { height: 420px; }
+  }
+
+  @media (max-width: 480px) {
+    header { padding: 0 14px; }
+    .logo { font-size: 1.2rem; }
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-card { padding: 12px 14px; }
+    .stat-value { font-size: 1.6rem; }
+    .form-card { padding: 16px; }
+  }
+
+  .mobile-menu-btn {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 8px;
+  }
+
+  @media (max-width: 768px) {
+    .mobile-menu-btn { display: block; }
+  }
+
+  .overlay-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 199;
+  }
+  .overlay-backdrop.open { display: block; }
+
+  /* Schedule grid view */
+  .schedule-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .schedule-day-col { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .schedule-day-header {
+    padding: 10px 8px;
+    text-align: center;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .schedule-day-header.today-col { color: var(--accent); }
+  .schedule-day-body { padding: 8px 6px; min-height: 120px; }
+  .schedule-exam-chip {
+    font-size: 0.7rem;
+    padding: 5px 7px;
+    border-radius: 6px;
+    margin-bottom: 5px;
+    cursor: pointer;
+    line-height: 1.3;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+  }
+  .chip-math { background: rgba(0,212,255,0.1); color: var(--accent); border-color: rgba(0,212,255,0.2); }
+  .chip-lit { background: rgba(124,58,237,0.12); color: #a78bfa; border-color: rgba(124,58,237,0.25); }
+  .chip-eng { background: rgba(16,185,129,0.1); color: var(--success); border-color: rgba(16,185,129,0.2); }
+  .chip-phy { background: rgba(245,158,11,0.1); color: var(--accent3); border-color: rgba(245,158,11,0.2); }
+  .chip-chem { background: rgba(239,68,68,0.08); color: #f87171; border-color: rgba(239,68,68,0.2); }
+  .chip-default { background: rgba(100,116,139,0.12); color: var(--text-muted); border-color: rgba(100,116,139,0.2); }
+  .schedule-exam-chip:hover { transform: scale(1.03); }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+    <div class="logo">Exam<span>Mind</span></div>
+  </div>
+  <nav>
+    <button class="active" onclick="switchView('dashboard',this)">📊 Tổng quan</button>
+    <button onclick="switchView('schedule',this)">📅 Lịch thi</button>
+    <button onclick="switchView('add',this)">➕ Thêm kỳ thi</button>
+    <button onclick="switchView('chat',this)">🤖 AI Trợ lý</button>
+  </nav>
+  <div class="header-actions">
+    <button class="btn-ai" onclick="switchView('chat',null)">🤖 Hỏi AI</button>
+  </div>
+</header>
+
+<!-- Overlay for mobile sidebar -->
+<div class="overlay-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="mini-cal" id="miniCal"></div>
+
+    <div class="sidebar-section-label">Danh mục</div>
+    <button class="sidebar-btn active" onclick="switchView('dashboard',null);closeSidebar()">
+      <span class="icon">📊</span> Tổng quan
+    </button>
+    <button class="sidebar-btn" onclick="switchView('schedule',null);closeSidebar()">
+      <span class="icon">📅</span> Lịch thi tuần
+      <span class="badge" id="sidebarWeekCount">0</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchView('add',null);closeSidebar()">
+      <span class="icon">➕</span> Thêm kỳ thi
+    </button>
+    <button class="sidebar-btn" onclick="switchView('chat',null);closeSidebar()">
+      <span class="icon">🤖</span> AI Trợ lý
+    </button>
+
+    <div class="sidebar-section-label" style="margin-top:8px">Sắp diễn ra</div>
+    <button class="sidebar-btn" id="urgentBtn">
+      <span class="icon">🔴</span> Khẩn cấp (≤3 ngày)
+      <span class="badge danger" id="sidebarUrgent">0</span>
+    </button>
+    <button class="sidebar-btn">
+      <span class="icon">🟡</span> Sắp tới (≤7 ngày)
+      <span class="badge warn" id="sidebarSoon">0</span>
+    </button>
+    <button class="sidebar-btn">
+      <span class="icon">✅</span> Đã hoàn thành
+      <span class="badge" id="sidebarDone">0</span>
+    </button>
+  </aside>
+
+  <!-- Main -->
+  <main>
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="page-title">Bảng điều khiển 📊</div>
+      <div class="page-subtitle">Theo dõi lịch thi và tiến độ ôn tập của bạn</div>
+
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Tổng kỳ thi</div>
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-sub">đã đăng ký</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Sắp diễn ra</div>
+          <div class="stat-value" id="statUpcoming">0</div>
+          <div class="stat-sub">trong 7 ngày tới</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Khẩn cấp</div>
+          <div class="stat-value" id="statUrgent">0</div>
+          <div class="stat-sub">trong 3 ngày tới</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Đã thi xong</div>
+          <div class="stat-value" id="statDone">0</div>
+          <div class="stat-sub">hoàn thành</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div>
+          <div class="section-header">
+            <div class="section-title">📋 Danh sách kỳ thi</div>
+            <button class="section-action" onclick="switchView('add',null)">+ Thêm mới</button>
+          </div>
+          <div class="exam-list" id="examList">
+            <div class="empty-state">
+              <div class="empty-icon">📚</div>
+              <p>Chưa có kỳ thi nào.<br>Hãy thêm lịch thi đầu tiên của bạn!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-panel">
+          <div class="reminder-card">
+            <div class="section-header">
+              <div class="section-title">🔔 Nhắc nhở thông minh</div>
+            </div>
+            <div class="reminder-list" id="reminderList">
+              <div style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:12px">
+                Chưa có nhắc nhở nào
+              </div>
+            </div>
+          </div>
+
+          <div class="progress-card">
+            <div class="section-header">
+              <div class="section-title">📈 Tiến độ ôn tập</div>
+            </div>
+            <div id="progressList">
+              <div style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:12px">
+                Thêm kỳ thi để theo dõi tiến độ
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE WEEK VIEW -->
+    <div class="view" id="view-schedule">
+      <div class="page-title">📅 Lịch Thi Tuần</div>
+      <div class="page-subtitle" id="weekLabel">Tuần hiện tại</div>
+      <div style="display:flex;gap:10px;margin-bottom:20px;align-items:center">
+        <button class="btn-secondary" style="padding:8px 14px" onclick="changeWeek(-1)">← Tuần trước</button>
+        <button class="btn-secondary" style="padding:8px 14px" onclick="changeWeek(1)">Tuần sau →</button>
+        <button class="btn-secondary" style="padding:8px 14px" onclick="currentWeekOffset=0;renderSchedule()">Hôm nay</button>
+      </div>
+      <div class="schedule-grid" id="scheduleGrid"></div>
+    </div>
+
+    <!-- ADD EXAM -->
+    <div class="view" id="view-add">
+      <div class="page-title">➕ Thêm Kỳ Thi Mới</div>
+      <div class="page-subtitle">Điền thông tin kỳ thi để nhận nhắc nhở thông minh</div>
+      <div class="form-card">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label">Tên môn thi *</label>
+            <input class="form-input" id="fSubject" placeholder="VD: Toán học cao cấp, Lập trình Web..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ngày thi *</label>
+            <input class="form-input" id="fDate" type="date" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Giờ thi</label>
+            <input class="form-input" id="fTime" type="time" value="08:00" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phòng thi</label>
+            <input class="form-input" id="fRoom" placeholder="VD: A101, B205..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Loại môn</label>
+            <select class="form-select" id="fType">
+              <option value="math">Toán</option>
+              <option value="lit">Văn học / Ngữ văn</option>
+              <option value="eng">Tiếng Anh</option>
+              <option value="phy">Vật lý</option>
+              <option value="chem">Hóa học</option>
+              <option value="bio">Sinh học</option>
+              <option value="hist">Lịch sử</option>
+              <option value="geo">Địa lý</option>
+              <option value="cs">Tin học / CNTT</option>
+              <option value="default">Khác</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mức độ khó</label>
+            <select class="form-select" id="fDiff">
+              <option value="easy">Dễ</option>
+              <option value="medium" selected>Trung bình</option>
+              <option value="hard">Khó</option>
+              <option value="very-hard">Rất khó</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Ghi chú / Nội dung ôn tập</label>
+            <textarea class="form-textarea" id="fNote" placeholder="VD: Ôn chương 3-5, làm đề cương, xem lại bài tập..."></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-primary" onclick="addExam()">💾 Lưu kỳ thi</button>
+          <button class="btn-secondary" onclick="clearForm()">🗑️ Xóa trắng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHATBOT -->
+    <div class="view" id="view-chat">
+      <div class="page-title">🤖 AI Trợ Lý Học Tập</div>
+      <div class="page-subtitle">Được hỗ trợ bởi Claude AI – hỏi bất cứ điều gì về kỳ thi, ôn tập, lịch học</div>
+
+      <div class="chatbot-container">
+        <div style="margin-bottom:10px">
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;font-weight:600">💡 Gợi ý câu hỏi nhanh:</div>
+          <div class="quick-prompts">
+            <button class="quick-prompt-btn" onclick="quickPrompt(this)">📅 Kỳ thi sắp tới là gì?</button>
+            <button class="quick-prompt-btn" onclick="quickPrompt(this)">⏰ Tôi còn bao nhiêu ngày ôn tập?</button>
+            <button class="quick-prompt-btn" onclick="quickPrompt(this)">📚 Lên kế hoạch ôn tập cho tôi</button>
+            <button class="quick-prompt-btn" onclick="quickPrompt(this)">🧠 Mẹo ghi nhớ nhanh cho kỳ thi</button>
+            <button class="quick-prompt-btn" onclick="quickPrompt(this)">😰 Cách vượt qua stress thi cử</button>
+          </div>
+        </div>
+
+        <div class="chat-window">
+          <div class="chat-header">
+            <div class="ai-avatar">🤖</div>
+            <div>
+              <div class="ai-name">ExamMind AI</div>
+              <div class="ai-status"><span class="online-dot"></span>Trực tuyến – Sẵn sàng hỗ trợ</div>
+            </div>
+          </div>
+          <div class="chat-messages" id="chatMessages">
+            <div class="msg ai">
+              <div class="msg-avatar">🤖</div>
+              <div class="msg-bubble">
+                Xin chào! Tôi là <strong>ExamMind AI</strong> 👋<br>
+                Tôi có thể giúp bạn:<br>
+                • Kiểm tra lịch thi sắp tới<br>
+                • Lên kế hoạch ôn tập thông minh<br>
+                • Mẹo học hiệu quả & giảm stress<br>
+                • Trả lời câu hỏi môn học<br><br>
+                Bạn cần tôi hỗ trợ gì hôm nay? 😊
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <input class="chat-input" id="chatInput" placeholder="Hỏi AI về kỳ thi, lịch học, cách ôn tập..." onkeydown="if(event.key==='Enter')sendMessage()" />
+            <button class="chat-send" onclick="sendMessage()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Notification Area -->
+<div id="notification-area"></div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modalTitle">Chi tiết kỳ thi</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ===========================
+// DATA LAYER
+// ===========================
+let exams = JSON.parse(localStorage.getItem('examMindExams') || '[]');
+let currentWeekOffset = 0;
+
+function saveExams() {
+  localStorage.setItem('examMindExams', JSON.stringify(exams));
+}
+
+function getDaysUntil(dateStr) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exam = new Date(dateStr); exam.setHours(0,0,0,0);
+  return Math.round((exam - today) / 86400000);
+}
+
+function getUrgencyClass(days, done) {
+  if (done) return 'done';
+  if (days < 0) return 'done';
+  if (days <= 3) return 'urgent';
+  if (days <= 7) return 'soon';
+  return 'normal';
+}
+
+function getCountdownText(days, done) {
+  if (done) return '✅ Đã thi';
+  if (days < 0) return '⏰ Đã qua';
+  if (days === 0) return '🔥 HÔM NAY!';
+  if (days === 1) return '⚡ Ngày mai';
+  return `📅 ${days} ngày nữa`;
+}
+
+function getTagClass(type) {
+  const map = { math:'tag-math', lit:'tag-lit', eng:'tag-eng', phy:'tag-phy', chem:'tag-chem', bio:'tag-bio', hist:'tag-hist', geo:'tag-geo', cs:'tag-cs' };
+  return map[type] || 'tag-default';
+}
+
+function getTypeName(type) {
+  const map = { math:'Toán', lit:'Văn', eng:'Anh', phy:'Lý', chem:'Hóa', bio:'Sinh', hist:'Sử', geo:'Địa', cs:'Tin học', default:'Khác' };
+  return map[type] || 'Khác';
+}
+
+function getChipClass(type) {
+  const map = { math:'chip-math', lit:'chip-lit', eng:'chip-eng', phy:'chip-phy', chem:'chip-chem' };
+  return map[type] || 'chip-default';
+}
+
+function getDiffText(diff) {
+  const map = { easy:'⭐ Dễ', medium:'⭐⭐ TB', hard:'⭐⭐⭐ Khó', 'very-hard':'⭐⭐⭐⭐ Rất khó' };
+  return map[diff] || diff;
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('vi-VN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+
+// ===========================
+// RENDER DASHBOARD
+// ===========================
+function renderDashboard() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const upcoming = exams.filter(e => !e.done && getDaysUntil(e.date) >= 0 && getDaysUntil(e.date) <= 7);
+  const urgent = exams.filter(e => !e.done && getDaysUntil(e.date) >= 0 && getDaysUntil(e.date) <= 3);
+  const done = exams.filter(e => e.done || getDaysUntil(e.date) < 0);
+
+  // Stats
+  document.getElementById('statTotal').textContent = exams.length;
+  document.getElementById('statUpcoming').textContent = upcoming.length;
+  document.getElementById('statUrgent').textContent = urgent.length;
+  document.getElementById('statDone').textContent = done.length;
+
+  // Sidebar badges
+  document.getElementById('sidebarUrgent').textContent = urgent.length;
+  document.getElementById('sidebarSoon').textContent = upcoming.filter(e => getDaysUntil(e.date) > 3).length;
+  document.getElementById('sidebarDone').textContent = done.length;
+  document.getElementById('sidebarWeekCount').textContent = upcoming.length;
+
+  // Exam list
+  const sorted = [...exams].sort((a,b) => new Date(a.date) - new Date(b.date));
+  const el = document.getElementById('examList');
+
+  if (sorted.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📚</div><p>Chưa có kỳ thi nào.<br>Hãy thêm lịch thi đầu tiên của bạn!</p></div>`;
+  } else {
+    el.innerHTML = sorted.map((exam, i) => {
+      const days = getDaysUntil(exam.date);
+      const cls = getUrgencyClass(days, exam.done);
+      const d = new Date(exam.date);
+      return `
+        <div class="exam-card ${cls}" onclick="showExamDetail('${exam.id}')">
+          <div class="exam-date-box">
+            <div class="exam-date-day">${d.getDate()}</div>
+            <div class="exam-date-month">${d.toLocaleString('vi-VN',{month:'short'})}</div>
+          </div>
+          <div class="exam-info">
+            <div class="exam-subject">${exam.subject}</div>
+            <div class="exam-meta">
+              <span>🕐 ${exam.time || '08:00'}</span>
+              ${exam.room ? `<span>📍 ${exam.room}</span>` : ''}
+              <span class="tag ${getTagClass(exam.type)}">${getTypeName(exam.type)}</span>
+              <span>${getDiffText(exam.diff)}</span>
+            </div>
+          </div>
+          <div class="countdown-badge">${getCountdownText(days, exam.done)}</div>
+          <div class="actions" onclick="event.stopPropagation()">
+            ${!exam.done ? `<button class="btn-done" onclick="toggleDone('${exam.id}')">✓</button>` : `<button onclick="toggleDone('${exam.id}')">↩</button>`}
+            <button class="btn-del" onclick="deleteExam('${exam.id}')">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // Reminders
+  renderReminders(urgent, upcoming);
+
+  // Progress
+  renderProgress(sorted);
+}
+
+function renderReminders(urgent, upcoming) {
+  const el = document.getElementById('reminderList');
+  const reminders = [];
+
+  urgent.forEach(e => {
+    const days = getDaysUntil(e.date);
+    reminders.push({
+      dot: days === 0 ? 'red' : 'amber',
+      title: days === 0 ? `🔥 HÔM NAY: ${e.subject}!` : `⚡ ${days} ngày nữa: ${e.subject}`,
+      text: `${formatDate(e.date)} – ${e.time || '08:00'}${e.room ? ' – Phòng ' + e.room : ''}`,
+      urgent: true
+    });
+  });
+
+  upcoming.filter(e => getDaysUntil(e.date) > 3).forEach(e => {
+    reminders.push({
+      dot: 'blue',
+      title: `📅 ${getDaysUntil(e.date)} ngày: ${e.subject}`,
+      text: formatDate(e.date),
+      urgent: false
+    });
+  });
+
+  if (reminders.length === 0) {
+    el.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:12px">🎉 Không có nhắc nhở nào sắp tới</div>`;
+    return;
+  }
+
+  el.innerHTML = reminders.slice(0, 5).map(r => `
+    <div class="reminder-item">
+      <div class="reminder-dot ${r.dot}"></div>
+      <div class="reminder-text">
+        <strong>${r.title}</strong>
+        <span class="reminder-time">${r.text}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderProgress(sorted) {
+  const el = document.getElementById('progressList');
+  const active = sorted.filter(e => !e.done && getDaysUntil(e.date) >= 0).slice(0, 4);
+  if (active.length === 0) {
+    el.innerHTML = `<div style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:12px">Thêm kỳ thi để theo dõi tiến độ</div>`;
+    return;
+  }
+  const fills = ['fill-blue','fill-amber','fill-green','fill-pink'];
+  el.innerHTML = active.map((e, i) => {
+    const days = getDaysUntil(e.date);
+    const pct = Math.max(5, Math.min(95, Math.round((1 - days/30) * 100)));
+    return `
+      <div class="progress-item">
+        <div class="progress-label">
+          <span>${e.subject}</span>
+          <span>${pct}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${fills[i%4]}" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ===========================
+// SCHEDULE WEEK VIEW
+// ===========================
+function renderSchedule() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const startOfWeek = new Date(today);
+  const dow = today.getDay(); // 0=Sun
+  startOfWeek.setDate(today.getDate() - (dow === 0 ? 6 : dow - 1) + (currentWeekOffset * 7));
+
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    days.push(d);
+  }
+
+  const weekStart = days[0].toLocaleDateString('vi-VN',{day:'numeric',month:'long'});
+  const weekEnd = days[6].toLocaleDateString('vi-VN',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('weekLabel').textContent = `${weekStart} – ${weekEnd}`;
+
+  const dayNames = ['T2','T3','T4','T5','T6','T7','CN'];
+  const grid = document.getElementById('scheduleGrid');
+  grid.innerHTML = days.map((d, i) => {
+    const isToday = d.toDateString() === today.toDateString();
+    const dateStr = d.toISOString().split('T')[0];
+    const dayExams = exams.filter(e => e.date === dateStr);
+    return `
+      <div class="schedule-day-col">
+        <div class="schedule-day-header ${isToday ? 'today-col' : ''}">
+          ${dayNames[i]}<br>
+          <span style="font-size:1rem;font-weight:800;${isToday ? 'color:var(--accent)' : ''}">${d.getDate()}</span>
+        </div>
+        <div class="schedule-day-body">
+          ${dayExams.length === 0
+            ? `<div style="font-size:0.68rem;color:var(--text-muted);text-align:center;padding-top:8px">—</div>`
+            : dayExams.map(e => `
+              <div class="schedule-exam-chip ${getChipClass(e.type)}" onclick="showExamDetail('${e.id}')">
+                <div style="font-weight:700">${e.subject}</div>
+                <div style="opacity:0.8">${e.time || '08:00'}</div>
+              </div>`).join('')
+          }
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function changeWeek(offset) {
+  currentWeekOffset += offset;
+  renderSchedule();
+}
+
+// ===========================
+// MINI CALENDAR
+// ===========================
+let calYear, calMonth;
+function renderMiniCal() {
+  const now = new Date();
+  if (!calYear) calYear = now.getFullYear();
+  if (calMonth === undefined) calMonth = now.getMonth();
+  const today = now.getDate();
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+  const monthNames = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+
+  // Exam dates this month
+  const examDates = new Set(exams.map(e => {
+    const d = new Date(e.date);
+    if (d.getFullYear() === calYear && d.getMonth() === calMonth) return d.getDate();
+    return null;
+  }).filter(Boolean));
+
+  let cells = '';
+  const offset = (firstDay + 6) % 7; // Mon=0
+  for (let i = 0; i < offset; i++) cells += `<div class="mini-cal-day empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const isToday = d === today && calYear === now.getFullYear() && calMonth === now.getMonth();
+    const hasExam = examDates.has(d);
+    cells += `<div class="mini-cal-day ${isToday ? 'today' : ''} ${hasExam ? 'has-exam' : ''}">${d}</div>`;
+  }
+
+  document.getElementById('miniCal').innerHTML = `
+    <div class="mini-cal-header">
+      <button onclick="calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderMiniCal()">‹</button>
+      <span>${monthNames[calMonth]} ${calYear}</span>
+      <button onclick="calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderMiniCal()">›</button>
+    </div>
+    <div class="mini-cal-grid">
+      <div class="mini-cal-day-name">T2</div>
+      <div class="mini-cal-day-name">T3</div>
+      <div class="mini-cal-day-name">T4</div>
+      <div class="mini-cal-day-name">T5</div>
+      <div class="mini-cal-day-name">T6</div>
+      <div class="mini-cal-day-name">T7</div>
+      <div class="mini-cal-day-name">CN</div>
+      ${cells}
+    </div>`;
+}
+
+// ===========================
+// EXAM CRUD
+// ===========================
+function addExam() {
+  const subject = document.getElementById('fSubject').value.trim();
+  const date = document.getElementById('fDate').value;
+  const time = document.getElementById('fTime').value;
+  const room = document.getElementById('fRoom').value.trim();
+  const type = document.getElementById('fType').value;
+  const diff = document.getElementById('fDiff').value;
+  const note = document.getElementById('fNote').value.trim();
+
+  if (!subject) { showNotif('error','⚠️ Lỗi','Vui lòng nhập tên môn thi!'); return; }
+  if (!date) { showNotif('error','⚠️ Lỗi','Vui lòng chọn ngày thi!'); return; }
+
+  const exam = { id: Date.now().toString(), subject, date, time, room, type, diff, note, done: false, createdAt: new Date().toISOString() };
+  exams.push(exam);
+  saveExams();
+  renderDashboard();
+  renderMiniCal();
+  clearForm();
+  showNotif('success','✅ Đã lưu',`Kỳ thi "${subject}" đã được thêm vào lịch!`);
+  switchView('dashboard', null);
+}
+
+function toggleDone(id) {
+  const exam = exams.find(e => e.id === id);
+  if (exam) {
+    exam.done = !exam.done;
+    saveExams();
+    renderDashboard();
+    renderMiniCal();
+    showNotif('info', exam.done ? '✅ Hoàn thành' : '🔄 Khôi phục', `${exam.subject} – ${exam.done ? 'đã đánh dấu hoàn thành' : 'đã khôi phục'}`);
+  }
+}
+
+function deleteExam(id) {
+  const exam = exams.find(e => e.id === id);
+  if (!exam) return;
+  if (!confirm(`Xóa kỳ thi "${exam.subject}"?`)) return;
+  exams = exams.filter(e => e.id !== id);
+  saveExams();
+  renderDashboard();
+  renderMiniCal();
+  showNotif('info','🗑️ Đã xóa',`Kỳ thi "${exam.subject}" đã bị xóa`);
+}
+
+function showExamDetail(id) {
+  const exam = exams.find(e => e.id === id);
+  if (!exam) return;
+  const days = getDaysUntil(exam.date);
+  document.getElementById('modalTitle').textContent = `📋 ${exam.subject}`;
+  document.getElementById('modalBody').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="tag ${getTagClass(exam.type)}">${getTypeName(exam.type)}</span>
+        <span class="countdown-badge ${getUrgencyClass(days, exam.done)}">${getCountdownText(days, exam.done)}</span>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;display:grid;gap:8px">
+        <div style="display:flex;gap:10px;font-size:0.88rem"><span style="color:var(--text-muted);width:90px">📅 Ngày thi:</span><strong>${formatDate(exam.date)}</strong></div>
+        <div style="display:flex;gap:10px;font-size:0.88rem"><span style="color:var(--text-muted);width:90px">🕐 Giờ thi:</span><strong>${exam.time || '08:00'}</strong></div>
+        ${exam.room ? `<div style="display:flex;gap:10px;font-size:0.88rem"><span style="color:var(--text-muted);width:90px">📍 Phòng:</span><strong>${exam.room}</strong></div>` : ''}
+        <div style="display:flex;gap:10px;font-size:0.88rem"><span style="color:var(--text-muted);width:90px">⭐ Độ khó:</span><strong>${getDiffText(exam.diff)}</strong></div>
+      </div>
+      ${exam.note ? `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px"><div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;font-weight:600;letter-spacing:0.5px">📝 Ghi chú</div><div style="font-size:0.88rem;color:var(--text-dim);line-height:1.6">${exam.note}</div></div>` : ''}
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn-primary" style="flex:1" onclick="toggleDone('${exam.id}');closeModal()">${exam.done ? '↩ Khôi phục' : '✅ Đánh dấu xong'}</button>
+        <button class="btn-secondary" onclick="deleteExam('${exam.id}');closeModal()">🗑️ Xóa</button>
+      </div>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function clearForm() {
+  ['fSubject','fDate','fTime','fRoom','fNote'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el.type === 'time') el.value = '08:00';
+    else el.value = '';
+  });
+  document.getElementById('fType').value = 'math';
+  document.getElementById('fDiff').value = 'medium';
+}
+
+// ===========================
+// CHATBOT AI
+// ===========================
+// ===========================
+// FAKE AI ENGINE (không cần API)
+// ===========================
+function fakeAIReply(userText) {
+  const txt = userText.toLowerCase();
+  const sorted = [...exams].sort((a,b) => new Date(a.date)-new Date(b.date));
+  const upcoming = sorted.filter(e => !e.done && getDaysUntil(e.date) >= 0);
+  const urgent = upcoming.filter(e => getDaysUntil(e.date) <= 3);
+  const done = exams.filter(e => e.done || getDaysUntil(e.date) < 0);
+
+  // --- Hỏi về kỳ thi sắp tới ---
+  if (txt.match(/sắp tới|gần nhất|tiếp theo|kỳ thi nào|lịch thi/)) {
+    if (upcoming.length === 0) return `😊 Hiện tại bạn **không có kỳ thi nào** sắp tới. Hãy thêm lịch thi mới nhé!\n\nClick **"➕ Thêm kỳ thi"** để bắt đầu.`;
+    const next = upcoming[0];
+    const days = getDaysUntil(next.date);
+    let reply = `📅 Kỳ thi **gần nhất** của bạn là:\n\n`;
+    reply += `📌 **${next.subject}**\n`;
+    reply += `🗓 ${formatDate(next.date)} lúc **${next.time || '08:00'}**\n`;
+    if (next.room) reply += `📍 Phòng: **${next.room}**\n`;
+    reply += `⏳ Còn **${days === 0 ? 'HÔM NAY!' : days + ' ngày'}** nữa\n`;
+    if (next.note) reply += `\n📝 Ghi chú: ${next.note}`;
+    if (days <= 2) reply += `\n\n⚡ **Sắp thi rồi!** Hãy ôn luyện thật kỹ và ngủ đủ giấc nhé!`;
+    return reply;
+  }
+
+  // --- Hỏi bao nhiêu ngày / đếm ngược ---
+  if (txt.match(/bao nhiêu ngày|còn mấy ngày|còn bao lâu|đếm ngược/)) {
+    if (upcoming.length === 0) return `🎉 Bạn **không có kỳ thi nào** sắp tới. Thư giãn thôi!`;
+    let reply = `⏳ **Đếm ngược các kỳ thi của bạn:**\n\n`;
+    upcoming.slice(0, 5).forEach(e => {
+      const d = getDaysUntil(e.date);
+      const icon = d === 0 ? '🔥' : d <= 3 ? '⚡' : d <= 7 ? '⚠️' : '📅';
+      reply += `${icon} **${e.subject}**: ${d === 0 ? 'HÔM NAY!' : d + ' ngày nữa'} (${e.date})\n`;
+    });
+    return reply;
+  }
+
+  // --- Kế hoạch ôn tập ---
+  if (txt.match(/kế hoạch|lịch ôn|plan|ôn tập|học như thế nào|học thế nào/)) {
+    if (upcoming.length === 0) return `📚 Bạn chưa có kỳ thi nào. Hãy **thêm lịch thi** trước để tôi lên kế hoạch cho bạn nhé!`;
+    const next = upcoming[0];
+    const days = getDaysUntil(next.date);
+    let reply = `📋 **Kế hoạch ôn tập cho "${next.subject}"** (còn ${days} ngày)\n\n`;
+    if (days <= 1) {
+      reply += `⚡ **Chế độ khẩn cấp:**\n• Xem lại toàn bộ đề cương\n• Tập trung vào phần trọng tâm\n• Ngủ sớm, dậy sớm\n• Ăn sáng no trước khi thi`;
+    } else if (days <= 3) {
+      reply += `🔴 **3 ngày cuối:**\n• **Hôm nay:** Ôn lý thuyết trọng tâm\n• **Ngày mai:** Làm đề cương + bài tập\n• **Ngày kia:** Xem lại lần cuối, nghỉ ngơi`;
+    } else if (days <= 7) {
+      reply += `🟡 **Kế hoạch 1 tuần:**\n• **Ngày 1-2:** Đọc lại toàn bộ lý thuyết\n• **Ngày 3-4:** Làm bài tập, đề cương\n• **Ngày 5-6:** Luyện đề thi thử\n• **Ngày 7:** Xem lại + nghỉ ngơi`;
+    } else {
+      reply += `🟢 **Kế hoạch dài hạn (${days} ngày):**\n• **Tuần 1:** Đọc tài liệu, ghi chú\n• **Tuần 2:** Làm bài tập từng chương\n• **Tuần 3:** Tổng ôn + luyện đề\n• **Tuần cuối:** Xem lại, ôn nhẹ`;
+    }
+    if (next.note) reply += `\n\n📝 Bạn đã ghi chú: *${next.note}*`;
+    return reply;
+  }
+
+  // --- Mẹo học / ghi nhớ ---
+  if (txt.match(/mẹo|tip|ghi nhớ|học nhanh|học hiệu quả|phương pháp/)) {
+    const tips = [
+      `🧠 **5 Mẹo Ghi Nhớ Hiệu Quả:**\n\n1. **Pomodoro:** Học 25 phút, nghỉ 5 phút\n2. **Spaced Repetition:** Ôn lại sau 1 ngày, 3 ngày, 1 tuần\n3. **Mind Map:** Vẽ sơ đồ tư duy cho từng chương\n4. **Dạy lại:** Giải thích cho bạn bè = nhớ lâu nhất\n5. **Active Recall:** Đặt câu hỏi rồi tự trả lời, không nhìn sách`,
+      `📖 **Kỹ thuật SQ3R:**\n\n• **S**urvey – Lướt qua toàn bộ\n• **Q**uestion – Đặt câu hỏi cho từng phần\n• **R**ead – Đọc kỹ để tìm câu trả lời\n• **R**ecite – Đọc lại không nhìn sách\n• **R**eview – Ôn lại sau 24h`,
+    ];
+    return tips[Math.floor(Math.random() * tips.length)];
+  }
+
+  // --- Stress / lo lắng ---
+  if (txt.match(/stress|lo lắng|sợ|áp lực|căng thẳng|nervous|anxiety/)) {
+    return `😌 **Vượt qua stress thi cử:**\n\n• 🫁 **Thở sâu 4-7-8:** Hít 4 giây, nín 7 giây, thở ra 8 giây\n• 😴 **Ngủ đủ giấc:** Ngủ thiếu làm giảm 40% khả năng ghi nhớ\n• 🚶 **Đi bộ 10 phút:** Tăng dopamine, giảm cortisol ngay lập tức\n• ✍️ **Viết ra nỗi lo:** Giải phóng không gian nhận thức trong đầu\n• 💪 **Nhớ rằng:** Bạn đã chuẩn bị. Hãy tin vào bản thân!\n\nBạn có thể làm được! 🌟`;
+  }
+
+  // --- Hỏi về môn cụ thể ---
+  const matchedExam = exams.find(e => txt.includes(e.subject.toLowerCase()) || e.subject.toLowerCase().includes(txt.split(' ').find(w => w.length > 3) || ''));
+  if (matchedExam) {
+    const days = getDaysUntil(matchedExam.date);
+    return `📌 **${matchedExam.subject}**\n\n🗓 Ngày thi: **${formatDate(matchedExam.date)}**\n🕐 Giờ: **${matchedExam.time || '08:00'}**\n${matchedExam.room ? `📍 Phòng: **${matchedExam.room}**\n` : ''}⏳ Còn: **${days < 0 ? 'Đã qua' : days === 0 ? 'HÔM NAY!' : days + ' ngày'}**\n⭐ Độ khó: **${getDiffText(matchedExam.diff)}**\n${matchedExam.note ? `📝 Ghi chú: ${matchedExam.note}` : ''}`;
+  }
+
+  // --- Thống kê ---
+  if (txt.match(/thống kê|tổng|bao nhiêu môn|tất cả|overview|summary/)) {
+    return `📊 **Thống kê lịch thi của bạn:**\n\n📚 Tổng số kỳ thi: **${exams.length}**\n⏳ Sắp tới: **${upcoming.length}** kỳ thi\n⚡ Khẩn cấp (≤3 ngày): **${urgent.length}** kỳ thi\n✅ Đã hoàn thành: **${done.length}** kỳ thi\n\n${urgent.length > 0 ? `⚠️ Bạn có **${urgent.length} kỳ thi khẩn cấp**, hãy tập trung ôn ngay!` : `👍 Không có kỳ thi nào quá gấp. Tiếp tục ôn tập đều đặn nhé!`}`;
+  }
+
+  // --- Chào hỏi ---
+  if (txt.match(/xin chào|hello|hi|chào|hey/)) {
+    return `👋 Xin chào! Tôi là **ExamMind AI**!\n\nTôi có thể giúp bạn:\n• 📅 Kiểm tra lịch thi sắp tới\n• ⏳ Đếm ngược số ngày còn lại\n• 📋 Lên kế hoạch ôn tập\n• 🧠 Mẹo học hiệu quả\n• 😌 Vượt qua stress thi cử\n\nBạn muốn hỏi gì nào? 😊`;
+  }
+
+  // --- Cảm ơn ---
+  if (txt.match(/cảm ơn|thanks|thank you|tks/)) {
+    return `😊 Không có gì! Chúc bạn **ôn tập hiệu quả** và **thi thật tốt** nhé! 💪\n\nNếu cần hỏi thêm gì cứ nhắn tôi nhé! 🌟`;
+  }
+
+  // --- Fallback thông minh ---
+  const fallbacks = [
+    `🤔 Tôi chưa hiểu rõ câu hỏi của bạn. Bạn có thể hỏi về:\n\n• 📅 **"Kỳ thi sắp tới là gì?"**\n• ⏳ **"Còn bao nhiêu ngày thi?"**\n• 📋 **"Lên kế hoạch ôn tập cho tôi"**\n• 🧠 **"Mẹo ghi nhớ nhanh"**\n• 😌 **"Cách giảm stress thi cử"**`,
+    `💡 Thử hỏi tôi:\n• Tên môn thi cụ thể (VD: "Toán học còn mấy ngày?")\n• "Lịch thi tuần này"\n• "Kế hoạch ôn tập 3 ngày"\n• "Mẹo học hiệu quả"`,
+  ];
+  return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  appendMsg('user', text);
+
+  // Typing indicator (giả lập delay tự nhiên)
+  const typingId = 'typing-' + Date.now();
+  const msgs = document.getElementById('chatMessages');
+  msgs.innerHTML += `
+    <div class="msg ai" id="${typingId}">
+      <div class="msg-avatar">🤖</div>
+      <div class="msg-bubble">
+        <div class="typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+    </div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Delay tự nhiên 0.8–1.5 giây
+  const delay = 800 + Math.random() * 700;
+  await new Promise(r => setTimeout(r, delay));
+
+  document.getElementById(typingId)?.remove();
+  const reply = fakeAIReply(text);
+  appendMsg('ai', reply);
+}
+
+function appendMsg(role, text) {
+  const msgs = document.getElementById('chatMessages');
+  const avatar = role === 'ai' ? '🤖' : '👤';
+  const sanitized = text.replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  msgs.innerHTML += `
+    <div class="msg ${role}">
+      <div class="msg-avatar">${avatar}</div>
+      <div class="msg-bubble">${sanitized}</div>
+    </div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function quickPrompt(btn) {
+  document.getElementById('chatInput').value = btn.textContent.replace(/^[^\s]+ /,'').trim();
+  document.getElementById('chatInput').focus();
+  // Auto-send
+  sendMessage();
+}
+
+// ===========================
+// NAVIGATION
+// ===========================
+function switchView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (name === 'schedule') renderSchedule();
+  if (name === 'dashboard') renderDashboard();
+}
+
+function toggleSidebar() {
+  const s = document.getElementById('sidebar');
+  const b = document.getElementById('sidebarBackdrop');
+  s.classList.toggle('open');
+  b.classList.toggle('open');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarBackdrop').classList.remove('open');
+}
+
+// ===========================
+// MODAL
+// ===========================
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ===========================
+// NOTIFICATIONS
+// ===========================
+function showNotif(type, title, msg) {
+  const area = document.getElementById('notification-area');
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const id = 'notif-' + Date.now();
+  const el = document.createElement('div');
+  el.className = `notif ${type}`;
+  el.id = id;
+  el.innerHTML = `
+    <div class="notif-icon">${icons[type]}</div>
+    <div class="notif-body">
+      <div class="notif-title">${title}</div>
+      <div class="notif-msg">${msg}</div>
+    </div>
+    <button class="notif-close" onclick="document.getElementById('${id}').remove()">✕</button>`;
+  area.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+// ===========================
+// BROWSER NOTIFICATIONS
+// ===========================
+function requestNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+function checkUrgentExams() {
+  const urgent = exams.filter(e => !e.done && getDaysUntil(e.date) === 1);
+  urgent.forEach(e => {
+    showNotif('error', '⚡ Ngày mai có kỳ thi!', `${e.subject} – ${e.time || '08:00'}`);
+  });
+  const today = exams.filter(e => !e.done && getDaysUntil(e.date) === 0);
+  today.forEach(e => {
+    showNotif('error', '🔥 HÔM NAY CÓ THI!', `${e.subject} – ${e.time || '08:00'}${e.room ? ' – Phòng ' + e.room : ''}`);
+  });
+}
+
+// ===========================
+// SET DEFAULT DATE
+// ===========================
+function setDefaultDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  document.getElementById('fDate').value = d.toISOString().split('T')[0];
+}
+
+// ===========================
+// SEED SAMPLE DATA
+// ===========================
+function seedSampleData() {
+  if (exams.length > 0) return;
+  const today = new Date();
+  const add = (days, subject, type, time, room, diff, note) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() + days);
+    exams.push({
+      id: Date.now().toString() + Math.random(),
+      subject, type, time, room, diff, note,
+      date: d.toISOString().split('T')[0],
+      done: days < 0,
+      createdAt: new Date().toISOString()
+    });
+  };
+  add(1,  'Toán học cao cấp',     'math', '07:30', 'A101', 'hard',      'Ôn chương 3-5: Tích phân, vi tích phân');
+  add(3,  'Lập trình Web',        'cs',   '13:30', 'B205', 'medium',    'HTML, CSS, JS, React cơ bản');
+  add(5,  'Tiếng Anh B1',         'eng',  '08:00', 'C301', 'medium',    'Ngữ pháp, từ vựng band 5.5+');
+  add(7,  'Vật lý đại cương',     'phy',  '07:30', 'A102', 'hard',      'Cơ học, điện từ học');
+  add(12, 'Cơ sở dữ liệu',        'cs',   '13:30', 'B301', 'medium',    'SQL, thiết kế CSDL, ER diagram');
+  add(15, 'Hóa hữu cơ',           'chem', '07:30', 'D101', 'very-hard', 'Phản ứng thế, cộng, loại');
+  add(-3, 'Lịch sử Việt Nam',     'hist', '08:00', 'A201', 'easy',      '');
+  saveExams();
+}
+
+// ===========================
+// INIT
+// ===========================
+seedSampleData();
+renderDashboard();
+renderMiniCal();
+setDefaultDate();
+requestNotifPermission();
+setTimeout(checkUrgentExams, 1000);
+</script>
+</body>
+</html>
